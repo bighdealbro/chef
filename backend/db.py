@@ -2,8 +2,14 @@ import hashlib
 import secrets
 import sqlite3
 from pathlib import Path
+import os
+from pathlib import Path
 
-DB_PATH = Path(__file__).resolve().parent / "chef_app.db"
+DB_PATH = (
+    Path("/tmp/chef_app.db")
+    if os.environ.get("VERCEL")
+    else Path(__file__).resolve().parent / "chef_app.db"
+)
 
 
 def get_conn() -> sqlite3.Connection:

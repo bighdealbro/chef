@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import ReactMarkdown from "react-markdown";
 import "./App.css";
 
-const API_URL = import.meta.env.VITE_API_URL || "http://192.168.29.130:8000";
+const API_URL = import.meta.env.VITE_API_URL || "/api";
 
 function generateId() {
   if (typeof crypto !== "undefined" && typeof crypto.randomUUID === "function") {
