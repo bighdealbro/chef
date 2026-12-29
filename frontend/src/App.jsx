@@ -13,34 +13,58 @@ function generateId() {
 
 function parseRecipeFromMarkdown(text) {
   if (typeof text !== "string") return null;
-  if (!text.includes("### Ingredients") && !text.includes("### Method")) return null;
 
-  const titleMatch = text.match(/^##\s+(.+)$/m);
-  const macrosMatch = text.match(/\*\*Per serving:\*\*\s*(.+)$/m);
-  const platingMatch = text.match(/\*\*Plating:\*\*\s*(.+)$/m);
+  // Match Ingredients heading at any level (##, ###, ####)
+  const ingHeadingRe = /^#{2,4}\s*Ingredients\b.*$/im;
+  // Match Method / Instructions / Directions / Preparation / Steps heading at any level
+  const methodHeadingRe = /^#{2,4}\s*(?:Method|Instructions|Directions|Preparation|Steps)\b.*$/im;
 
-  const ingredientsBlock = text.split("### Ingredients")[1]?.split("### Method")[0] || "";
-  const methodBlock =
-    text.split("### Method")[1]?.split(/\*\*Plating:\*\*/)[0] || "";
+  if (!ingHeadingRe.test(text) && !methodHeadingRe.test(text)) return null;
+
+  // Match dish title (first ## or ### heading that isn't Ingredients/Method/Instructions)
+  const titleMatch = text.match(
+    /^#{2,3}\s+(?!Ingredients\b|Method\b|Instructions\b|Directions\b|Preparation\b|Steps\b)(.+)$/im
+  );
+  const macrosMatch = text.match(/\*{1,2}Per serving:\*{1,2}\s*(.+)$/im);
+  const platingMatch = text.match(/\*{1,2}Plating(?:\s+Note)?:\*{1,2}\s*(.+)$/im);
+
+  const ingMatch = text.match(ingHeadingRe);
+  const methMatch = text.match(methodHeadingRe);
+  const platIdx = text.search(/\*{1,2}Plating(?:\s+Note)?:\*{1,2}/i);
+
+  let ingredientsBlock = "";
+  let methodBlock = "";
+
+  if (ingMatch) {
+    const start = ingMatch.index + ingMatch[0].length;
+    const end = methMatch ? methMatch.index : platIdx !== -1 ? platIdx : text.length;
+    ingredientsBlock = text.slice(start, end);
+  }
+
+  if (methMatch) {
+    const start = methMatch.index + methMatch[0].length;
+    const end = platIdx !== -1 && platIdx > methMatch.index ? platIdx : text.length;
+    methodBlock = text.slice(start, end);
+  }
 
   const ingredients = ingredientsBlock
     .split("\n")
-    .map((line) => line.replace(/^[-*]\s*/, "").trim())
-    .filter(Boolean);
+    .map((line) => line.replace(/^[-*•]\s*/, "").trim())
+    .filter((line) => line && !line.startsWith("#"));
 
   const steps = methodBlock
     .split("\n")
     .map((line) => line.replace(/^\d+\.\s*/, "").trim())
-    .filter(Boolean);
+    .filter((line) => line && !line.startsWith("#"));
 
   if (!ingredients.length && !steps.length) return null;
 
   return {
-    title: titleMatch ? titleMatch[1].trim() : "Chef's Creation",
+    title: titleMatch ? titleMatch[1].replace(/\*+/g, "").trim() : "Chef's Creation",
     macros: macrosMatch ? macrosMatch[1].trim() : "",
     ingredients,
     steps,
-    plating: platingMatch ? platingMatch[1].trim() : "",
+    plating: platingMatch ? platingMatch[1].replace(/^\*+|\*+$/g, "").trim() : "",
   };
 }
 
