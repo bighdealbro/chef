@@ -1,4 +1,4 @@
-    from pathlib import Path
+from pathlib import Path
 from typing import Literal
 from langchain.tools import tool
 from .media import encode_image_blocks
