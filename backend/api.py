@@ -26,7 +26,7 @@ from db import (
 load_dotenv()
 init_db()
 
-app = FastAPI(title="Michelin Chef API")
+app = FastAPI(title="Michelin Chef API", root_path="/api")
 
 app.add_middleware(
     CORSMiddleware,
