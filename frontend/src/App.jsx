@@ -145,18 +145,28 @@ export default function App() {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ email: authEmail, password: authPassword }),
       });
-      const data = await res.json();
-      if (!res.ok) {
-        setAuthError(data.detail || "Authentication failed.");
+
+      const raw = await res.text();
+      let data = {};
+      try {
+        data = JSON.parse(raw);
+      } catch {
+        setAuthError(`Server returned ${res.status}: ${raw.slice(0, 120)}`);
         return;
       }
+
+      if (!res.ok) {
+        setAuthError(data.detail || `Request failed (${res.status}).`);
+        return;
+      }
+
       localStorage.setItem("chef_token", data.token);
       localStorage.setItem("chef_email", data.email);
       setToken(data.token);
       setEmail(data.email);
       setView("chat");
-    } catch {
-      setAuthError("Could not reach the server.");
+    } catch (err) {
+      setAuthError(`Network error: ${err.message}`);
     }
   };
 
